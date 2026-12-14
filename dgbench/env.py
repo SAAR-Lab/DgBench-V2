@@ -121,8 +121,35 @@ class Hardware:
         if override:
             return max(1, int(override))
         if self.devices[0] == "cpu":
-            return max(1, self.cpu_count)
+            return process_budget(self.cpu_count)
         return self.slots_per_device * len(self.devices)
+
+
+GB_PER_PROCESS = 1.5
+
+
+def total_memory_gb() -> float:
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class MemoryStatus(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            st = MemoryStatus()
+            st.dwLength = ctypes.sizeof(MemoryStatus)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+            return st.ullTotalPhys / 2**30
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    except (AttributeError, ValueError, OSError):
+        return 8.0
+
+
+def process_budget(cpus: int | None = None) -> int:
+    cpus = cpus or os.cpu_count() or 1
+    return max(1, min(cpus, int(total_memory_gb() // GB_PER_PROCESS)))
 
 
 def _online(timeout: float = 3.0) -> bool:

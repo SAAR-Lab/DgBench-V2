@@ -4,6 +4,7 @@ import shutil
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from functools import lru_cache
 from pathlib import Path
 
@@ -11,7 +12,7 @@ import numpy as np
 
 from .. import config
 from .. import graphs as gr
-from ..env import paths
+from ..env import paths, process_budget
 from ..logit import audit
 from ..tabular import fit_predict
 from ..train import cfg_list, metrics, train_eval
@@ -107,6 +108,18 @@ def _simulate_class(args) -> tuple[np.ndarray, np.ndarray, int]:
     return np.stack(xs), np.array(meta, float), fails
 
 
+def _simulate_all(tasks: list[tuple], workers: int, log=print) -> list:
+    while True:
+        if workers <= 1:
+            return [_simulate_class(t) for t in tasks]
+        try:
+            with ProcessPoolExecutor(min(workers, len(tasks))) as ex:
+                return list(ex.map(_simulate_class, tasks))
+        except BrokenProcessPool:
+            workers //= 2
+            log(f"   power simulation: a worker died (memory), retrying with {workers} processes")
+
+
 def dataset_path(grid: str, regime: str) -> Path:
     return paths().data / "power" / f"{grid}_{regime}_{config.active()['power']['npc']}.npz"
 
@@ -129,8 +142,7 @@ def prepare(workers: int | None = None, log=print) -> list[Path]:
             e, _ = topology(net)
             _, ncls = line_classes(grid, net)
             t0 = time.time()
-            with ProcessPoolExecutor(workers) as ex:
-                res = list(ex.map(_simulate_class, [(grid, regime, c, p["npc"]) for c in range(ncls)]))
+            res = _simulate_all([(grid, regime, c, p["npc"]) for c in range(ncls)], workers or process_budget(), log)
             x = np.concatenate([r[0] for r in res])
             y = np.concatenate([np.full(len(r[0]), c) for c, r in enumerate(res)])
             dst.parent.mkdir(parents=True, exist_ok=True)
