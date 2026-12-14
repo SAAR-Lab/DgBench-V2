@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-12-14
+## [1.0.0] - 2026-12-14
 
 ### Added
 
@@ -33,4 +33,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The in-house DGA table is excluded from PyPI distributions, as from the anonymous code bundle.
 - Line endings normalized to LF; the notebook payload is deterministic across platforms.
 
-[2.0.0]: https://github.com/SAAR-Lab/DgBench-V2/releases/tag/v2.0.0
+[1.0.0]: https://github.com/SAAR-Lab/DgBench-V2/releases/tag/v1.0.0
