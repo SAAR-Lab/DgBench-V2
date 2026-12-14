@@ -104,3 +104,20 @@ def test_paths_follow_profile_change(monkeypatch):
             else:
                 os.environ[k] = v
         env.paths.cache_clear()
+
+
+def test_version_single_source():
+    import tomllib
+
+    import dgbench
+
+    assert dgbench.__version__ == tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+
+
+def test_derfault_partial_download_not_complete(tmp_path):
+    from dgbench.domains import derfault
+
+    (tmp_path / "DERfaults_measurements.csv").write_text("sampleid\n1\n")
+    assert not derfault._complete(tmp_path)
+    (tmp_path / derfault.COMPLETE).touch()
+    assert derfault._complete(tmp_path)

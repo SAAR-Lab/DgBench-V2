@@ -26,14 +26,30 @@ def root() -> Path:
     return Path(os.environ.get("DGB_DERFAULT_DIR", paths().data / "derfault"))
 
 
+COMPLETE = ".complete"
+
+
+def _complete(d: Path) -> bool:
+    return (d / COMPLETE).exists() and any(d.rglob("*.csv"))
+
+
+def _fetch(url: str, dest: Path, size: int | None) -> None:
+    part = dest.with_name(dest.name + ".part")
+    urllib.request.urlretrieve(url, part)
+    if size and part.stat().st_size != size:
+        part.unlink(missing_ok=True)
+        raise OSError(f"{dest.name}: incomplete download")
+    part.replace(dest)
+
+
 def download(log=print) -> bool:
+    import shutil
+
     d = root()
-    if any(d.rglob("*.csv")):
+    if _complete(d) or (os.environ.get("DGB_DERFAULT_DIR") and any(d.rglob("*.csv"))):
         return True
     art = paths().artifacts / "derfault"
-    if any(art.rglob("*.csv")):
-        import shutil
-
+    if _complete(art):
         shutil.copytree(art, d, dirs_exist_ok=True)
         return True
     if not hardware().online:
@@ -45,14 +61,18 @@ def download(log=print) -> bool:
         for f in meta.get("files", []):
             name = f.get("key") or f.get("filename")
             url = f.get("links", {}).get("self") or f.get("links", {}).get("download")
-            if name and url and not (d / name).exists():
-                urllib.request.urlretrieve(url, d / name)
+            size = f.get("size")
+            if not (name and url):
+                continue
+            if (d / name).exists() and (not size or (d / name).stat().st_size == size):
+                continue
+            log(f"DER-Fault: downloading {name} ({(size or 0) / 2**20:.0f} MB)")
+            _fetch(url, d / name, size)
         for z in d.glob("*.zip"):
             import zipfile
 
             zipfile.ZipFile(z).extractall(d)
-        import shutil
-
+        (d / COMPLETE).touch()
         shutil.copytree(d, art, dirs_exist_ok=True)
         return any(d.rglob("*.csv"))
     except Exception as e:

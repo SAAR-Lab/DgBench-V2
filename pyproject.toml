@@ -3,8 +3,22 @@ name = "dgbench"
 version = "2.0.0"
 description = "Adjacency-intervention benchmark: when does a domain graph help a graph neural network?"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10,<3.14"
+authors = [{ name = "SAAR-Lab" }]
+keywords = ["graph neural networks", "benchmark", "fault diagnosis", "tennessee eastman", "power systems", "dissolved gas analysis", "sample complexity"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "torch>=2.2",
     "numpy>=1.24",
@@ -20,6 +34,12 @@ dependencies = [
 [project.optional-dependencies]
 tabpfn = ["tabpfn>=2.5"]
 
+[project.urls]
+Homepage = "https://github.com/SAAR-Lab/DgBench-V2"
+Repository = "https://github.com/SAAR-Lab/DgBench-V2"
+Issues = "https://github.com/SAAR-Lab/DgBench-V2/issues"
+Changelog = "https://github.com/SAAR-Lab/DgBench-V2/blob/main/CHANGELOG.md"
+
 [project.scripts]
 dgbench = "dgbench.cli:main"
 
@@ -33,14 +53,23 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build]
+exclude = ["dgbench/assets/dga/dataApp_all_Df.xlsx", "**/__pycache__"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["dgbench"]
 
 [tool.hatch.build.targets.sdist]
-include = ["dgbench", "README.md", "pyproject.toml"]
+only-include = ["dgbench", "tests", "tools", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff", "pyproject.toml"]
+
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+publish-url = "https://test.pypi.org/legacy/"
+explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

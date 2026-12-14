@@ -1,0 +1,47 @@
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Tag matches the package version
+        run: test "${GITHUB_REF_NAME#v}" = "$(uv version --short)"
+      - run: uv sync --locked --all-extras
+      - run: uv run pytest -q
+      - run: uv run python tools/build_notebook.py --check
+      - run: uv build --no-sources
+      - run: uvx twine check --strict dist/*
+      - name: No private data in distributions
+        run: |
+          ! unzip -l dist/*.whl | grep -q dataApp_all_Df
+          ! tar tzf dist/*.tar.gz | grep -q dataApp_all_Df
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/dgbench/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

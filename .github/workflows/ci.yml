@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --all-extras
+      - run: uv run pytest -q
+      - run: uv run python tools/build_notebook.py --check
+      - run: uv build --no-sources
+      - run: uvx twine check --strict dist/*
+      - name: No private data in distributions
+        run: |
+          ! unzip -l dist/*.whl | grep -q dataApp_all_Df
+          ! tar tzf dist/*.tar.gz | grep -q dataApp_all_Df

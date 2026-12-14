@@ -31,8 +31,10 @@ Tennessee Eastman process, electrical power grids and dissolved gas analysis.
 6. [Running at scale](#running-at-scale)
 7. [Configuration](#configuration)
 8. [Development](#development)
-9. [Data sources and licenses](#data-sources-and-licenses)
-10. [License](#license)
+9. [Releasing](#releasing)
+10. [Citation](#citation)
+11. [Data sources and licenses](#data-sources-and-licenses)
+12. [License](#license)
 
 ---
 
@@ -180,6 +182,30 @@ Platform notes:
 * The Braatz benchmark is fetched with `git`, or as a GitHub archive when `git` is absent.
 * DER-Fault is downloaded from Zenodo; offline, it is skipped.
 
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org/); the version lives in `pyproject.toml` and
+`dgbench/__init__.py` (the test suite checks that both agree). Each published GitHub release builds the
+package, publishes it to PyPI through Trusted Publishing and is archived by Zenodo with its own DOI.
+
+```bash
+uv run pytest
+uv run python tools/build_notebook.py          # notebook payload in sync with dgbench/
+uv version --bump minor                        # or patch, major; also set dgbench/__init__.py
+# CHANGELOG.md: rename [Unreleased] to [X.Y.Z] - date; CITATION.cff: version and date-released
+uv build --no-sources && uvx twine check --strict dist/*
+git commit -am "Release vX.Y.Z" && git tag -a vX.Y.Z -m "vX.Y.Z" && git push --follow-tags
+```
+
+Then publish a GitHub release for the tag. One-time setup: a trusted publisher on PyPI (owner `SAAR-Lab`,
+repository `DgBench-V2`, workflow `release.yml`, environment `pypi`), a `pypi` environment in the GitHub
+repository settings, and the repository switched on in Zenodo (GitHub integration). Files published on PyPI
+and Zenodo are permanent: a faulty release is fixed by a new version.
+
+## Citation
+
+Citation metadata are in [`CITATION.cff`](CITATION.cff); GitHub shows them under **Cite this repository**.
+Zenodo assigns a DOI to every release: cite the version DOI in papers for exact reproducibility.
 ## Data sources and licenses
 
 | Asset | Source | License |
@@ -189,7 +215,7 @@ Platform notes:
 | IEEE 33 and 118 bus systems | pandapower networks | pandapower terms |
 | DER-Fault | Zenodo record 22904220 | upstream terms |
 | DGA databases IEC TC10, DS589, DGA2000 | Rules2Priors | MIT, see `dgbench/assets/dga/LICENSE_Rules2Priors_MIT` |
-| DGA in-house table | `dgbench/assets/dga/dataApp_all_Df.xlsx` | excluded from the anonymous code bundle |
+| DGA in-house table | `dgbench/assets/dga/dataApp_all_Df.xlsx` | excluded from PyPI distributions and from the anonymous code bundle |
 
 ## License
 
