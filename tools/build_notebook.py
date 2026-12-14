@@ -13,12 +13,20 @@ NOTEBOOK = ROOT / "notebooks" / "ICML2027_DomainGraph_Weeks1-5.ipynb"
 PREFIX = "PAYLOAD = '"
 
 
+def _content(p: Path) -> bytes:
+    data = p.read_bytes()
+    return data if b"\0" in data else data.replace(b"\r\n", b"\n")
+
+
 def payload(package: Path = PACKAGE) -> str:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(package.rglob("*")):
             if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
-                z.write(p, f"dgbench/{p.relative_to(package).as_posix()}")
+                info = zipfile.ZipInfo(f"dgbench/{p.relative_to(package).as_posix()}", date_time=(2026, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = (0o755 if p.name == "tesim_static" else 0o644) << 16
+                z.writestr(info, _content(p))
     return base64.b64encode(buf.getvalue()).decode()
 
 

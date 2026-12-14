@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.xlsx binary
+*.npz binary
+*.npy binary
+*.zip binary
+*.png binary
+*.pdf binary
+dgbench/assets/tep/tesim_static binary
